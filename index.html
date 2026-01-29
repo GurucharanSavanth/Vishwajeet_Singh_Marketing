@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Currency vs INR Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+    <style>
+        :root {
+            --bg-primary: #0a0e17;
+            --bg-secondary: #111827;
+            --bg-card: #1a2234;
+            --bg-hover: #243044;
+            --border: #2d3a4f;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent: #3b82f6;
+            --accent-glow: rgba(59, 130, 246, 0.3);
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        /* Header */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 32px;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, var(--accent) 0%, #8b5cf6 100%);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            font-weight: 700;
+            box-shadow: 0 4px 20px var(--accent-glow);
+        }
+
+        h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--text-primary) 0%, var(--text-secondary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 18px;
+            border-radius: 10px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: none;
+            font-family: inherit;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #2563eb;
+            box-shadow: 0 4px 20px var(--accent-glow);
+        }
+
+        .btn-secondary {
+            background: var(--bg-card);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg-hover);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Status Badge */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .status-badge.success {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--success);
+        }
+
+        .status-badge.warning {
+            background: rgba(245, 158, 11, 0.15);
+            color: var(--warning);
+        }
+
+        .status-badge.error {
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--danger);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: currentColor;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* KPI Cards */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+            margin-bottom: 28px;
+        }
+
+        .kpi-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px 24px;
+            transition: all 0.25s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .kpi-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--accent), #8b5cf6);
+            opacity: 0;
+            transition: opacity 0.25s;
+        }
+
+        .kpi-card:hover {
+            border-color: var(--accent);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .kpi-card:hover::before {
+            opacity: 1;
+        }
+
+        .kpi-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .kpi-value {
+            font-size: 1.625rem;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .kpi-sub {
+            font-size: 0.8125rem;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        /* Main Grid */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 24px;
+        }
+
+        @media (max-width: 1100px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Chart Panel */
+        .chart-panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .chart-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+        }
+
+        .chart-title span {
+            color: var(--accent);
+        }
+
+        .chart-controls {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .range-btn {
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 0.8125rem;
+            font-weight: 500;
+            background: var(--bg-secondary);
+            color: var(--text-secondary);
+            border: 1px solid var(--border);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .range-btn:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+        }
+
+        .range-btn.active {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent);
+        }
+
+        .chart-container {
+            position: relative;
+            height: 400px;
+        }
+
+        /* Currency Selector */
+        .currency-selector {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .currency-selector label {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .currency-dropdown {
+            padding: 10px 40px 10px 14px;
+            border-radius: 10px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            font-size: 0.9375rem;
+            font-weight: 500;
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            min-width: 160px;
+        }
+
+        .currency-dropdown:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        /* Currency Table */
+        .table-panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .table-title {
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .table-scroll {
+            flex: 1;
+            overflow-y: auto;
+            max-height: 540px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead {
+            position: sticky;
+            top: 0;
+            background: var(--bg-card);
+            z-index: 1;
+        }
+
+        th {
+            padding: 14px 16px;
+            font-size: 0.6875rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+            cursor: pointer;
+            transition: color 0.2s;
+            white-space: nowrap;
+        }
+
+        th:hover {
+            color: var(--text-primary);
+        }
+
+        th.sorted::after {
+            content: ' ↓';
+        }
+
+        th.sorted.desc::after {
+            content: ' ↑';
+        }
+
+        td {
+            padding: 14px 16px;
+            font-size: 0.875rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        tbody tr {
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        tbody tr:hover {
+            background: var(--bg-hover);
+        }
+
+        tbody tr.selected {
+            background: rgba(59, 130, 246, 0.12);
+            border-left: 3px solid var(--accent);
+        }
+
+        .currency-cell {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .currency-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--accent) 0%, #8b5cf6 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .currency-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .currency-code {
+            font-weight: 600;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .currency-name {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .rate-cell {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 500;
+        }
+
+        .change-positive { color: var(--success); }
+        .change-negative { color: var(--danger); }
+        .change-neutral { color: var(--text-muted); }
+
+        /* Download Menu */
+        .download-menu {
+            position: relative;
+        }
+
+        .download-dropdown {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            margin-top: 8px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 8px;
+            min-width: 200px;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-8px);
+            transition: all 0.2s ease;
+            z-index: 100;
+        }
+
+        .download-menu:hover .download-dropdown,
+        .download-dropdown:hover {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+
+        .download-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 14px;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .download-item:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+        }
+
+        /* Loading & Error */
+        .loading-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(10, 14, 23, 0.95);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            backdrop-filter: blur(8px);
+        }
+
+        .loader {
+            width: 52px;
+            height: 52px;
+            border: 3px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            margin-top: 20px;
+            color: var(--text-secondary);
+            font-size: 0.9375rem;
+        }
+
+        .error-banner {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-radius: 12px;
+            padding: 16px 20px;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .error-banner.hidden { display: none; }
+
+        .error-icon { font-size: 1.25rem; }
+
+        .error-message {
+            flex: 1;
+            font-size: 0.875rem;
+            color: var(--danger);
+        }
+
+        /* Footer */
+        footer {
+            margin-top: 32px;
+            padding-top: 24px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+            font-size: 0.8125rem;
+            color: var(--text-muted);
+        }
+
+        footer a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        footer a:hover {
+            text-decoration: underline;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container { padding: 16px; }
+            h1 { font-size: 1.25rem; }
+            .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+            .kpi-card { padding: 16px; }
+            .kpi-value { font-size: 1.25rem; }
+            .chart-container { height: 300px; }
+            .table-scroll { max-height: 400px; }
+            th, td { padding: 12px 10px; }
+            .currency-name { display: none; }
+            .currency-icon { width: 32px; height: 32px; font-size: 0.7rem; }
+            .header-actions { width: 100%; justify-content: space-between; }
+        }
+
+        @media (max-width: 480px) {
+            .kpi-grid { grid-template-columns: 1fr; }
+            .chart-header { flex-direction: column; align-items: flex-start; }
+            .chart-controls { width: 100%; justify-content: space-between; }
+        }
+    </style>
+</head>
+<body>
+    <div id="loading" class="loading-overlay">
+        <div class="loader"></div>
+        <p class="loading-text">Fetching exchange rates...</p>
+    </div>
+
+    <div class="container">
+        <header>
+            <div class="logo">
+                <div class="logo-icon">₹</div>
+                <h1>Currency vs INR Dashboard</h1>
+            </div>
+            <div class="header-actions">
+                <div id="statusBadge" class="status-badge success">
+                    <span class="status-dot"></span>
+                    <span id="statusText">Live</span>
+                </div>
+                <button id="refreshBtn" class="btn btn-secondary" onclick="refreshData()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/>
+                    </svg>
+                    Refresh
+                </button>
+                <div class="download-menu">
+                    <button class="btn btn-primary">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+                        </svg>
+                        Download
+                    </button>
+                    <div class="download-dropdown">
+                        <div class="download-item" onclick="downloadChartPNG()">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>
+                            </svg>
+                            Chart as PNG
+                        </div>
+                        <div class="download-item" onclick="downloadTableCSV()">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+                            </svg>
+                            Table as CSV
+                        </div>
+                        <div class="download-item" onclick="downloadHistoryCSV()">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+                            </svg>
+                            History CSV
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div id="errorBanner" class="error-banner hidden">
+            <span class="error-icon">⚠️</span>
+            <span id="errorMessage" class="error-message"></span>
+            <button class="btn btn-secondary" onclick="hideError()">Dismiss</button>
+        </div>
+
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">Currencies Tracked</div>
+                <div class="kpi-value" id="kpiCount">10</div>
+                <div class="kpi-sub">Major world currencies</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Selected Currency</div>
+                <div class="kpi-value" id="kpiCurrency">USD</div>
+                <div class="kpi-sub" id="kpiCurrencyName">US Dollar</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Latest Rate</div>
+                <div class="kpi-value" id="kpiRate">—</div>
+                <div class="kpi-sub">1 <span id="kpiRateCurr">USD</span> = X INR</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Last Updated</div>
+                <div class="kpi-value" id="kpiUpdated">—</div>
+                <div class="kpi-sub" id="kpiSource">Source: ECB</div>
+            </div>
+        </div>
+
+        <div class="main-grid">
+            <div class="chart-panel">
+                <div class="chart-header">
+                    <div class="currency-selector">
+                        <label for="currencySelect">Currency:</label>
+                        <select id="currencySelect" class="currency-dropdown" onchange="onCurrencyChange()"></select>
+                    </div>
+                    <div class="chart-controls">
+                        <button class="range-btn" data-range="1M" onclick="setRange('1M')">1M</button>
+                        <button class="range-btn" data-range="6M" onclick="setRange('6M')">6M</button>
+                        <button class="range-btn" data-range="1Y" onclick="setRange('1Y')">1Y</button>
+                        <button class="range-btn active" data-range="5Y" onclick="setRange('5Y')">5Y</button>
+                    </div>
+                </div>
+                <div class="chart-title">
+                    <span id="chartCurrency">USD</span>/INR Exchange Rate History
+                </div>
+                <div class="chart-container">
+                    <canvas id="rateChart"></canvas>
+                </div>
+            </div>
+
+            <div class="table-panel">
+                <div class="table-header">
+                    <div class="table-title">All Currencies</div>
+                    <span style="font-size: 0.7rem; color: var(--text-muted);">Click row to select</span>
+                </div>
+                <div class="table-scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th onclick="sortTable('code')">Currency</th>
+                                <th onclick="sortTable('rate')">Rate</th>
+                                <th onclick="sortTable('change_1d')">1D</th>
+                                <th onclick="sortTable('change_1y')">1Y</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <div>Data: <a href="https://www.frankfurter.app" target="_blank">Frankfurter API</a> (European Central Bank) • Base: INR</div>
+            <div>Last refresh: <span id="footerTime">—</span></div>
+        </footer>
+    </div>
+
+    <script>
+        // ========== CONFIGURATION ==========
+        const CURRENCIES = ['USD', 'EUR', 'GBP', 'JPY', 'AUD', 'CAD', 'CHF', 'CNY', 'SGD', 'HKD'];
+        const CURRENCY_NAMES = {
+            USD: 'US Dollar', EUR: 'Euro', GBP: 'British Pound', JPY: 'Japanese Yen',
+            AUD: 'Australian Dollar', CAD: 'Canadian Dollar', CHF: 'Swiss Franc',
+            CNY: 'Chinese Yuan', SGD: 'Singapore Dollar', HKD: 'Hong Kong Dollar'
+        };
+        const API_BASE = 'https://api.frankfurter.app';
+
+        // ========== STATE ==========
+        let state = {
+            selectedCurrency: 'USD',
+            selectedRange: '5Y',
+            latestRates: {},
+            latestDate: '',
+            historyCache: {},
+            currencyMetrics: {},
+            chart: null,
+            sortColumn: 'code',
+            sortAsc: true
+        };
+
+        // ========== INITIALIZATION ==========
+        document.addEventListener('DOMContentLoaded', init);
+
+        async function init() {
+            initCurrencyDropdown();
+            initChart();
+            await loadAllData();
+        }
+
+        function initCurrencyDropdown() {
+            const select = document.getElementById('currencySelect');
+            CURRENCIES.forEach(code => {
+                const option = document.createElement('option');
+                option.value = code;
+                option.textContent = `${code} - ${CURRENCY_NAMES[code]}`;
+                select.appendChild(option);
+            });
+        }
+
+        function initChart() {
+            const ctx = document.getElementById('rateChart').getContext('2d');
+            const gradient = ctx.createLinearGradient(0, 0, 0, 380);
+            gradient.addColorStop(0, 'rgba(59, 130, 246, 0.35)');
+            gradient.addColorStop(1, 'rgba(59, 130, 246, 0.02)');
+
+            state.chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Rate',
+                        data: [],
+                        borderColor: '#3b82f6',
+                        backgroundColor: gradient,
+                        borderWidth: 2.5,
+                        fill: true,
+                        tension: 0.35,
+                        pointRadius: 0,
+                        pointHoverRadius: 6,
+                        pointHoverBackgroundColor: '#3b82f6',
+                        pointHoverBorderColor: '#fff',
+                        pointHoverBorderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { intersect: false, mode: 'index' },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#1a2234',
+                            titleColor: '#f1f5f9',
+                            bodyColor: '#94a3b8',
+                            borderColor: '#2d3a4f',
+                            borderWidth: 1,
+                            padding: 14,
+                            displayColors: false,
+                            callbacks: {
+                                title: items => new Date(items[0].parsed.x).toLocaleDateString('en-US', { 
+                                    year: 'numeric', month: 'short', day: 'numeric' 
+                                }),
+                                label: item => `1 ${state.selectedCurrency} = ₹${item.parsed.y.toFixed(4)}`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            type: 'time',
+                            time: { unit: 'month', displayFormats: { month: 'MMM yy' } },
+                            grid: { color: 'rgba(45, 58, 79, 0.4)', drawBorder: false },
+                            ticks: { color: '#64748b', maxTicksLimit: 8, font: { size: 11 } }
+                        },
+                        y: {
+                            grid: { color: 'rgba(45, 58, 79, 0.4)', drawBorder: false },
+                            ticks: { 
+                                color: '#64748b',
+                                font: { size: 11 },
+                                callback: v => '₹' + v.toFixed(2)
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ========== DATA LOADING ==========
+        async function loadAllData() {
+            showLoading(true);
+            try {
+                // Fetch latest rates (EUR-based, we convert to INR)
+                const latestUrl = `${API_BASE}/latest?from=EUR&to=${CURRENCIES.join(',')},INR`;
+                const latestRes = await fetch(latestUrl);
+                if (!latestRes.ok) throw new Error('Failed to fetch latest rates');
+                const latestData = await latestRes.json();
+
+                const eurRates = latestData.rates;
+                const inrRate = eurRates.INR;
+                state.latestDate = latestData.date;
+
+                // Convert to INR base: 1 CURRENCY = X INR
+                CURRENCIES.forEach(curr => {
+                    if (eurRates[curr]) {
+                        state.latestRates[curr] = inrRate / eurRates[curr];
+                    }
+                });
+
+                // Load history for selected currency
+                await loadHistory(state.selectedCurrency);
+
+                // Calculate metrics for all currencies
+                await calculateAllMetrics();
+
+                updateUI();
+                updateStatus('success', 'Live');
+                hideError();
+            } catch (err) {
+                console.error(err);
+                showError('Failed to load data. Please check your internet connection and try again.');
+                updateStatus('error', 'Error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        async function loadHistory(currency) {
+            const cacheKey = `${currency}_${state.selectedRange}`;
+            if (state.historyCache[cacheKey]) {
+                updateChart(state.historyCache[cacheKey]);
+                return state.historyCache[cacheKey];
+            }
+
+            const days = { '1M': 30, '6M': 180, '1Y': 365, '5Y': 1825 }[state.selectedRange];
+            const endDate = new Date();
+            const startDate = new Date();
+            startDate.setDate(startDate.getDate() - days);
+
+            const url = `${API_BASE}/${formatDate(startDate)}..${formatDate(endDate)}?from=EUR&to=${currency},INR`;
+            
+            try {
+                const res = await fetch(url);
+                if (!res.ok) throw new Error('History fetch failed');
+                const data = await res.json();
+
+                const history = [];
+                Object.entries(data.rates).forEach(([date, rates]) => {
+                    if (rates.INR && rates[currency]) {
+                        history.push({
+                            date,
+                            rate: rates.INR / rates[currency]
+                        });
+                    }
+                });
+
+                history.sort((a, b) => new Date(a.date) - new Date(b.date));
+                state.historyCache[cacheKey] = history;
+                updateChart(history);
+                return history;
+            } catch (err) {
+                console.error('History load error:', err);
+                return [];
+            }
+        }
+
+        async function calculateAllMetrics() {
+            // Load 5Y history for all currencies to calculate metrics
+            for (const curr of CURRENCIES) {
+                const cacheKey = `${curr}_5Y`;
+                let history = state.historyCache[cacheKey];
+                
+                if (!history) {
+                    const endDate = new Date();
+                    const startDate = new Date();
+                    startDate.setDate(startDate.getDate() - 1825);
+                    
+                    try {
+                        const url = `${API_BASE}/${formatDate(startDate)}..${formatDate(endDate)}?from=EUR&to=${curr},INR`;
+                        const res = await fetch(url);
+                        if (res.ok) {
+                            const data = await res.json();
+                            history = [];
+                            Object.entries(data.rates).forEach(([date, rates]) => {
+                                if (rates.INR && rates[curr]) {
+                                    history.push({ date, rate: rates.INR / rates[curr] });
+                                }
+                            });
+                            history.sort((a, b) => new Date(a.date) - new Date(b.date));
+                            state.historyCache[cacheKey] = history;
+                        }
+                    } catch (e) {
+                        history = [];
+                    }
+                }
+
+                state.currencyMetrics[curr] = calculateMetrics(history, state.latestRates[curr]);
+            }
+        }
+
+        function calculateMetrics(history, latestRate) {
+            if (!history || history.length < 2) {
+                return { change_1d: 0, change_1m: 0, change_1y: 0, min_5y: latestRate, max_5y: latestRate, volatility: 0 };
+            }
+
+            const rates = history.map(h => h.rate);
+            const latest = rates[rates.length - 1];
+
+            const getOffset = days => {
+                const idx = Math.max(0, rates.length - days - 1);
+                return rates[idx];
+            };
+
+            const prevDay = getOffset(1);
+            const prevMonth = getOffset(22);
+            const prevYear = getOffset(252);
+
+            const change_1d = prevDay ? ((latest - prevDay) / prevDay) * 100 : 0;
+            const change_1m = prevMonth ? ((latest - prevMonth) / prevMonth) * 100 : 0;
+            const change_1y = prevYear ? ((latest - prevYear) / prevYear) * 100 : 0;
+
+            // 30-day volatility
+            const recent = rates.slice(-30);
+            let volatility = 0;
+            if (recent.length > 1) {
+                const returns = [];
+                for (let i = 1; i < recent.length; i++) {
+                    returns.push((recent[i] - recent[i-1]) / recent[i-1]);
+                }
+                const mean = returns.reduce((a, b) => a + b, 0) / returns.length;
+                const variance = returns.reduce((a, b) => a + (b - mean) ** 2, 0) / returns.length;
+                volatility = Math.sqrt(variance) * 100;
+            }
+
+            return {
+                change_1d: +change_1d.toFixed(2),
+                change_1m: +change_1m.toFixed(2),
+                change_1y: +change_1y.toFixed(2),
+                min_5y: Math.min(...rates),
+                max_5y: Math.max(...rates),
+                volatility: +volatility.toFixed(4)
+            };
+        }
+
+        // ========== UI UPDATES ==========
+        function updateUI() {
+            updateKPIs();
+            renderTable();
+            document.getElementById('footerTime').textContent = new Date().toLocaleString();
+        }
+
+        function updateKPIs() {
+            const rate = state.latestRates[state.selectedCurrency] || 0;
+            document.getElementById('kpiCount').textContent = CURRENCIES.length;
+            document.getElementById('kpiCurrency').textContent = state.selectedCurrency;
+            document.getElementById('kpiCurrencyName').textContent = CURRENCY_NAMES[state.selectedCurrency];
+            document.getElementById('kpiRate').textContent = '₹' + rate.toFixed(2);
+            document.getElementById('kpiRateCurr').textContent = state.selectedCurrency;
+            document.getElementById('chartCurrency').textContent = state.selectedCurrency;
+
+            if (state.latestDate) {
+                const d = new Date(state.latestDate);
+                document.getElementById('kpiUpdated').textContent = d.toLocaleDateString('en-US', { 
+                    month: 'short', day: 'numeric' 
+                });
+            }
+        }
+
+        function updateChart(history) {
+            const data = history.map(h => ({ x: new Date(h.date), y: h.rate }));
+            state.chart.data.datasets[0].data = data;
+            state.chart.update('none');
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('tableBody');
+            
+            let data = CURRENCIES.map(code => ({
+                code,
+                name: CURRENCY_NAMES[code],
+                rate: state.latestRates[code] || 0,
+                ...state.currencyMetrics[code]
+            }));
+
+            // Sort
+            data.sort((a, b) => {
+                let aVal = a[state.sortColumn];
+                let bVal = b[state.sortColumn];
+                if (typeof aVal === 'string') {
+                    aVal = aVal.toLowerCase();
+                    bVal = bVal.toLowerCase();
+                }
+                return state.sortAsc ? (aVal > bVal ? 1 : -1) : (aVal < bVal ? 1 : -1);
+            });
+
+            tbody.innerHTML = data.map(c => `
+                <tr class="${c.code === state.selectedCurrency ? 'selected' : ''}" 
+                    onclick="selectCurrency('${c.code}')">
+                    <td>
+                        <div class="currency-cell">
+                            <div class="currency-icon">${c.code.slice(0, 2)}</div>
+                            <div class="currency-info">
+                                <span class="currency-code">${c.code}</span>
+                                <span class="currency-name">${c.name}</span>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="rate-cell">₹${c.rate.toFixed(2)}</td>
+                    <td class="${getChangeClass(c.change_1d)}">${formatChange(c.change_1d)}</td>
+                    <td class="${getChangeClass(c.change_1y)}">${formatChange(c.change_1y)}</td>
+                </tr>
+            `).join('');
+
+            // Update sort indicators
+            document.querySelectorAll('th').forEach(th => {
+                th.classList.remove('sorted', 'desc');
+            });
+        }
+
+        // ========== EVENT HANDLERS ==========
+        async function selectCurrency(code) {
+            state.selectedCurrency = code;
+            document.getElementById('currencySelect').value = code;
+            updateKPIs();
+            renderTable();
+            await loadHistory(code);
+        }
+
+        function onCurrencyChange() {
+            selectCurrency(document.getElementById('currencySelect').value);
+        }
+
+        async function setRange(range) {
+            state.selectedRange = range;
+            document.querySelectorAll('.range-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.range === range);
+            });
+            await loadHistory(state.selectedCurrency);
+        }
+
+        function sortTable(column) {
+            if (state.sortColumn === column) {
+                state.sortAsc = !state.sortAsc;
+            } else {
+                state.sortColumn = column;
+                state.sortAsc = true;
+            }
+            renderTable();
+        }
+
+        async function refreshData() {
+            const btn = document.getElementById('refreshBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<div class="loader" style="width:16px;height:16px;border-width:2px;"></div> Loading...';
+            
+            state.historyCache = {};
+            await loadAllData();
+            
+            btn.disabled = false;
+            btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/>
+            </svg> Refresh`;
+        }
+
+        // ========== UTILITIES ==========
+        function formatDate(d) {
+            return d.toISOString().split('T')[0];
+        }
+
+        function getChangeClass(val) {
+            if (val > 0) return 'change-positive';
+            if (val < 0) return 'change-negative';
+            return 'change-neutral';
+        }
+
+        function formatChange(val) {
+            const sign = val > 0 ? '+' : '';
+            return `${sign}${val.toFixed(2)}%`;
+        }
+
+        function showLoading(show) {
+            document.getElementById('loading').style.display = show ? 'flex' : 'none';
+        }
+
+        function showError(msg) {
+            document.getElementById('errorMessage').textContent = msg;
+            document.getElementById('errorBanner').classList.remove('hidden');
+        }
+
+        function hideError() {
+            document.getElementById('errorBanner').classList.add('hidden');
+        }
+
+        function updateStatus(type, text) {
+            const badge = document.getElementById('statusBadge');
+            badge.className = `status-badge ${type}`;
+            document.getElementById('statusText').textContent = text;
+        }
+
+        // ========== DOWNLOADS ==========
+        function downloadChartPNG() {
+            const link = document.createElement('a');
+            link.download = `${state.selectedCurrency}_INR_${state.selectedRange}_${formatDate(new Date())}.png`;
+            link.href = state.chart.toBase64Image();
+            link.click();
+        }
+
+        function downloadTableCSV() {
+            const headers = ['Currency', 'Name', 'Rate (INR)', '1D %', '1M %', '1Y %', '5Y Min', '5Y Max', 'Volatility %'];
+            const rows = CURRENCIES.map(code => {
+                const m = state.currencyMetrics[code] || {};
+                return [
+                    code, CURRENCY_NAMES[code], (state.latestRates[code] || 0).toFixed(4),
+                    m.change_1d || 0, m.change_1m || 0, m.change_1y || 0,
+                    (m.min_5y || 0).toFixed(4), (m.max_5y || 0).toFixed(4), m.volatility || 0
+                ];
+            });
+            downloadCSV([headers, ...rows], `currency_rates_${formatDate(new Date())}.csv`);
+        }
+
+        function downloadHistoryCSV() {
+            const cacheKey = `${state.selectedCurrency}_${state.selectedRange}`;
+            const history = state.historyCache[cacheKey] || [];
+            const headers = ['Date', 'Currency', 'Rate (INR)'];
+            const rows = history.map(h => [h.date, state.selectedCurrency, h.rate.toFixed(4)]);
+            downloadCSV([headers, ...rows], `${state.selectedCurrency}_INR_history_${state.selectedRange}.csv`);
+        }
+
+        function downloadCSV(data, filename) {
+            const csv = data.map(row => row.map(cell => 
+                typeof cell === 'string' && cell.includes(',') ? `"${cell}"` : cell
+            ).join(',')).join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = filename;
+            link.click();
+            URL.revokeObjectURL(link.href);
+        }
+    </script>
+</body>
+</html>
